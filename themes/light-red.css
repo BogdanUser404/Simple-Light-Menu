@@ -30,6 +30,7 @@ entry:focus {
 
 .power-button {
     background-color: rgba(207, 144, 116, 0.8);
+    min-width: 130px;  
 }
 
 .power-button:hover {

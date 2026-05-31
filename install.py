@@ -17,10 +17,10 @@ def print_warning(msg):
 	print(f"{YELLOW}Warning: ==>{RESET} {msg}");
 
 print_step("Start building project");
-res = os.system("valac --disable-warnings --pkg gtk4 --pkg gio-2.0 --pkg gio-unix-2.0 src/menu.vala src/main.vala -o slde-menu &> /dev/null")
+res = os.system("valac --disable-warnings --pkg gtk+-3.0 --pkg gio-2.0 --pkg gio-unix-2.0 src/menu.vala src/main.vala -o slde-menu &> /dev/null")
 
 if res != 0:
-	print_error("The project failed to build. Do you have Valac and GTK4 installed?");
+	print_error("The project failed to build. Do you have Valac and GTK3 installed?");
 	print(f"Exit code:{res >> 8}");
 	exit(10);
 

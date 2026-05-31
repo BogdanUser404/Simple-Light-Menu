@@ -26,7 +26,7 @@ namespace SLDE {
 			ensure_config_exists ();
 			load_styles ();
 			var menu_widget = new AppMenuWidget ();
-			win.set_child (menu_widget);
+			win.add (menu_widget);
 
 			win.notify["is-active"].connect (() => {
 				if (!win.is_active) {
@@ -34,16 +34,13 @@ namespace SLDE {
 				}
 			});
 
-			var key_controller = new Gtk.EventControllerKey ();
-			key_controller.key_pressed.connect ((keyval, keycode, state) => {
-				if (keyval == Gdk.Key.Escape) {
+			win.key_press_event.connect ((event) => {
+				if (event.keyval == Gdk.Key.Escape) {
 					win.close ();
 					return true;
 				}
 				return false;
 			});
-			((Gtk.Widget) win).add_controller (key_controller);
-
 
 			win.present ();
 		}
@@ -61,12 +58,11 @@ namespace SLDE {
 
 			if (FileUtils.test (css_path, FileTest.EXISTS)) {
 				try {
-					var file = File.new_for_path (css_path);
-					provider.load_from_file (file);
-					Gtk.StyleContext.add_provider_for_display (
-						Gdk.Display.get_default (),
+					provider.load_from_path (css_path);
+					Gtk.StyleContext.add_provider_for_screen (
+						Gdk.Screen.get_default (),
 						provider,
-						Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+						600   // GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
 					);
 				} catch (Error e) {
 					warning ("Failed to load styles: %s", e.message);

@@ -1,8 +1,7 @@
 /*
-Simple Light Menu.
-(C) Bogdan Yachmenev 2026
-License:
-GnuGPL 3.0
+	Simple Light Menu.
+	(C) Bogdan Yachmenev 2026
+	License: GNU GPL 3.0
 */
 
 namespace SLDE {
@@ -17,87 +16,75 @@ namespace SLDE {
 		private List<AppInfo> all_apps;
 
 		public AppMenuWidget () {
-			// Horizontal container [ Left | Right ]
-			Object (orientation: Orientation.HORIZONTAL, spacing: 0);
+			Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 0);
 
-			// 1. Left category panel
 			category_list = new ListBox ();
-			category_list.width_request = 200; // Fixed width
-			category_list.add_css_class ("sidebar");
+			category_list.width_request = 200;
+			category_list.get_style_context ().add_class ("sidebar");
 			category_list.row_selected.connect (on_category_selected);
-			
-			var cat_scroll = new ScrolledWindow ();
-			cat_scroll.set_child (category_list);
-			cat_scroll.hscrollbar_policy = PolicyType.NEVER;
-			cat_scroll.hexpand = false; // Left panel does not expand
-			this.append (cat_scroll);
 
-			// 2. Right part (Search + Grid + Power buttons)
+			var cat_scroll = new ScrolledWindow (null, null);
+			cat_scroll.add (category_list);
+			cat_scroll.hscrollbar_policy = PolicyType.NEVER;
+			cat_scroll.vexpand = true;
+			cat_scroll.valign = Align.FILL;
+			cat_scroll.hexpand = false;
+			this.pack_start (cat_scroll, false, true, 0);
+
 			var right_box = new Box (Orientation.VERTICAL, 10);
-			right_box.hexpand = true; // Takes remaining space
+			right_box.hexpand = true;
 			right_box.margin_top = right_box.margin_bottom = 12;
 			right_box.margin_start = right_box.margin_end = 12;
-			this.append (right_box);
+			this.pack_start (right_box, true, true, 0);
 
 			search_entry = new SearchEntry ();
 			search_entry.placeholder_text = "Search apps...";
 			search_entry.search_changed.connect (() => { grid.invalidate_filter (); });
-			right_box.append (search_entry);
+			right_box.pack_start (search_entry, false, false, 0);
 
-			scroll = new ScrolledWindow ();
+			scroll = new ScrolledWindow (null, null);
 			scroll.vexpand = true;
 			grid = new FlowBox ();
-			grid.max_children_per_line = 6;
+			grid.set_max_children_per_line (6);
 			grid.selection_mode = SelectionMode.NONE;
 			grid.row_spacing = 15;
 			grid.column_spacing = 15;
 			grid.set_filter_func (filter_func);
-			
-			scroll.set_child (grid);
-			right_box.append (scroll);
+			scroll.add (grid);
+			right_box.pack_start (scroll, true, true, 0);
 
-			// --- Power buttons (shutdown, suspend, reboot) ---
 			var power_box = new Box (Orientation.HORIZONTAL, 10);
-			power_box.homogeneous = true;  // make all buttons same width
-			power_box.margin_top = 10;      // spacing from the grid above
+			power_box.homogeneous = true;
+			power_box.margin_top = 10;
 
-			// Shutdown button
 			var shutdown_btn = create_power_button ("system-shutdown-symbolic", "Shutdown");
-			shutdown_btn.clicked.connect (() => {
-				run_systemctl ("poweroff");
-			});
-			power_box.append (shutdown_btn);
+			shutdown_btn.clicked.connect (() => { run_systemctl ("poweroff"); });
+			power_box.pack_start (shutdown_btn, true, false, 0);
 
-			// Suspend button
 			var suspend_btn = create_power_button ("system-suspend-symbolic", "Suspend");
-			suspend_btn.clicked.connect (() => {
-				run_systemctl ("suspend");
-			});
-			power_box.append (suspend_btn);
+			suspend_btn.clicked.connect (() => { run_systemctl ("suspend"); });
+			power_box.pack_start (suspend_btn, true, false, 0);
 
-			// Reboot button
 			var reboot_btn = create_power_button ("system-reboot-symbolic", "Reboot");
-			reboot_btn.clicked.connect (() => {
-				run_systemctl ("reboot");
-			});
-			power_box.append (reboot_btn);
+			reboot_btn.clicked.connect (() => { run_systemctl ("reboot"); });
+			power_box.pack_start (reboot_btn, true, false, 0);
 
-			right_box.append (power_box);
-			// -------------------------------------------------
+			right_box.pack_start (power_box, false, false, 0);
 
 			load_apps_and_categories ();
+			this.show_all ();
 		}
 
-		// Helper to create a button with icon and tooltip
 		private Button create_power_button (string icon_name, string tooltip) {
 			var btn = new Button ();
-			btn.set_icon_name (icon_name);
-			btn.set_tooltip_text (tooltip);
-			btn.add_css_class ("power-button");  // optional styling
+			var img = new Image.from_icon_name (icon_name, IconSize.BUTTON);
+			btn.set_image (img);
+			btn.always_show_image = true;
+			btn.tooltip_text = tooltip;
+			btn.get_style_context ().add_class ("power-button");
 			return btn;
 		}
 
-		// Run systemctl command asynchronously
 		private void run_systemctl (string action) {
 			try {
 				Process.spawn_command_line_async ("systemctl " + action);
@@ -108,11 +95,11 @@ namespace SLDE {
 
 		private void load_apps_and_categories () {
 			all_apps = AppInfo.get_all ();
+			stdout.printf ("[DEBUG] Total apps: %u\n", all_apps.length ());
 			all_apps.sort ((a, b) => {
 				return a.get_name ().down ().collate (b.get_name ().down ());
 			});
 
-			// Register categories
 			add_cat ("All applications", null);
 			add_cat ("Internet", "Network");
 			add_cat ("Graphics", "Graphics");
@@ -123,7 +110,6 @@ namespace SLDE {
 			add_cat ("Development", "Development");
 			add_cat ("Utilities", "Utility");
 
-			// Select "All" by default
 			var first_row = category_list.get_row_at_index (0);
 			if (first_row != null) {
 				category_list.select_row (first_row);
@@ -137,7 +123,9 @@ namespace SLDE {
 			label.margin_start = 15;
 			label.margin_top = label.margin_bottom = 12;
 			label.set_data<string> ("filter", filter);
-			category_list.append (label);
+			var row = new ListBoxRow ();
+			row.add (label);
+			category_list.add (row);
 		}
 
 		private void on_category_selected (ListBoxRow? row) {
@@ -149,11 +137,12 @@ namespace SLDE {
 		}
 
 		private void show_category (string? filter) {
-			Widget? child;
-			while ((child = grid.get_first_child ()) != null) {
+			var children = grid.get_children ();
+			foreach (var child in children) {
 				grid.remove (child);
 			}
 
+			int added = 0;
 			foreach (var app in all_apps) {
 				if (!app.should_show ()) continue;
 
@@ -169,38 +158,59 @@ namespace SLDE {
 				}
 
 				if (match) {
-					grid.append (create_item (app));
+					var widget = create_item (app);
+					if (widget != null) {
+						grid.add (widget);
+						added++;
+					}
 				}
+				grid.show_all();
 			}
+			stdout.printf ("[DEBUG] Category filter='%s': %d apps added to grid\n", filter ?? "(all)", added);
 			scroll.get_vadjustment ().set_value (0);
 		}
 
-		private Widget create_item (AppInfo app) {
-			var btn = new Button ();
-			btn.has_frame = false;
-			btn.add_css_class ("app-item");
-			
-			var box = new Box (Orientation.VERTICAL, 6);
-			var icon = new Image.from_gicon (app.get_icon ());
-			icon.pixel_size = 56;
-			
-			var label = new Label (app.get_name ());
-			label.ellipsize = Pango.EllipsizeMode.END;
-			label.max_width_chars = 12;
+		private Widget? create_item (AppInfo app) {
+			try {
+				var btn = new Button ();
+				btn.relief = ReliefStyle.NONE;
+				btn.get_style_context ().add_class ("app-item");
 
-			box.append (icon);
-			box.append (label);
-			btn.set_child (box);
-			btn.set_data<string> ("name", app.get_name ().down ());
+				var box = new Box (Orientation.VERTICAL, 6);
 
-			btn.clicked.connect (() => {
-				try {
-					app.launch (null, null);
-				} catch (Error e) {
-					stderr.printf ("Error: %s\n", e.message);
+				// Безопасное получение иконки
+				var icon_theme = IconTheme.get_default ();
+				var app_icon = app.get_icon ();
+				Image icon;
+				if (app_icon != null) {
+					icon = new Image.from_gicon (app_icon, IconSize.DIALOG);
+				} else {
+					// fallback: иконка "application-x-executable"
+					icon = new Image.from_icon_name ("application-x-executable", IconSize.DIALOG);
 				}
-			});
-			return btn;
+				icon.pixel_size = 56;
+
+				var label = new Label (app.get_name ());
+				label.ellipsize = Pango.EllipsizeMode.END;
+				label.max_width_chars = 12;
+
+				box.pack_start (icon, false, false, 0);
+				box.pack_start (label, false, false, 0);
+				btn.add (box);
+				btn.set_data<string> ("name", app.get_name ().down ());
+
+				btn.clicked.connect (() => {
+					try {
+						app.launch (null, null);
+					} catch (Error e) {
+						stderr.printf ("Error launching app: %s\n", e.message);
+					}
+				});
+				return btn;
+			} catch (Error e) {
+				stderr.printf ("[ERROR] Failed to create item for '%s': %s\n", app.get_name (), e.message);
+				return null;
+			}
 		}
 
 		private bool filter_func (FlowBoxChild child) {
